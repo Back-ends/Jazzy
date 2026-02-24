@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Simple Web Proxy</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2em; }
+    input, button { font-size: 1em; }
+    iframe { width: 100%; height: 80vh; border: 1px solid #ccc; margin-top: 1em; }
+  </style>
+</head>
+<body>
+  <h1>Web Proxy</h1>
+  <form id="proxyForm">
+    <input type="text" id="urlInput" placeholder="Enter URL (https://...)" size="50" required>
+    <button type="submit">Fetch</button>
+  </form>
+  <div id="result"></div>
+  <script>
+    document.getElementById('proxyForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const url = document.getElementById('urlInput').value;
+      const resultDiv = document.getElementById('result');
+      resultDiv.innerHTML = 'Loading...';
+      try {
+        const response = await fetch(`/proxy?url=${encodeURIComponent(url)}`);
+        if (!response.ok) {
+          resultDiv.innerHTML = 'Error: ' + await response.text();
+          return;
+        }
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('text/html')) {
+          const html = await response.text();
+          resultDiv.innerHTML = `<iframe srcdoc="${html.replace(/"/g, '&quot;')}"></iframe>`;
+        } else {
+          resultDiv.innerHTML = '<pre>' + await response.text() + '</pre>';
+        }
+      } catch (err) {
+        resultDiv.innerHTML = 'Fetch failed.';
+      }
+    });
+  </script>
+</body>
+</html>
